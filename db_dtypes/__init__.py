@@ -56,7 +56,7 @@ class TimeDtype(core.BaseDatetimeDtype):
     type = datetime.time
 
     def construct_array_type(self):
-        return TimeArray
+        pass
 
     @staticmethod
     def __from_arrow__(
@@ -106,80 +106,15 @@ class TimeArray(core.BaseDatetimeArray):
             r"(?:\.(?P<fraction>\d*))?)?)?\s*$"
         ).match,
     ) -> Optional[numpy.datetime64]:
-        if isinstance(scalar, numpy.datetime64):
-            return scalar
-
-        # Convert pyarrow values to datetime.time.
-        if isinstance(scalar, (pyarrow.Time32Scalar, pyarrow.Time64Scalar)):
-            scalar = (
-                scalar.cast(pyarrow.time64("ns"))
-                .cast(pyarrow.int64())
-                .cast(pyarrow.timestamp("ns"))
-                .as_py()
-            )
-
-        if pandas.isna(scalar):
-            return numpy.datetime64("NaT")
-        if isinstance(scalar, datetime.time):
-            return pandas.Timestamp(
-                year=1970,
-                month=1,
-                day=1,
-                hour=scalar.hour,
-                minute=scalar.minute,
-                second=scalar.second,
-                microsecond=scalar.microsecond,
-            ).to_datetime64()
-        elif isinstance(scalar, pandas.Timestamp):
-            return scalar.to_datetime64()
-        elif isinstance(scalar, str):
-            # iso string
-            parsed = match_fn(scalar)
-            if not parsed:
-                raise ValueError(f"Bad time string: {repr(scalar)}")
-
-            hour = parsed.group("hours")
-            minute = parsed.group("minutes")
-            second = parsed.group("seconds")
-            fraction = parsed.group("fraction")
-            nanosecond = int(fraction.ljust(9, "0")[:9]) if fraction else 0
-
-            return pandas.Timestamp(
-                year=1970,
-                month=1,
-                day=1,
-                hour=int(hour),
-                minute=int(minute) if minute else 0,
-                second=int(second) if second else 0,
-                microsecond=nanosecond // 1000,
-                nanosecond=nanosecond % 1000,
-            ).to_datetime64()
-        else:
-            raise TypeError("Invalid value type", scalar)
+        pass
 
     def _box_func(self, x):
-        if pandas.isna(x):
-            return pandas.NaT
-
-        try:
-            return x.astype(_NP_BOX_DTYPE).item().time()
-        except AttributeError:
-            x = numpy.datetime64(
-                x, "ns"
-            )  # Integers are stored with nanosecond precision.
-            return x.astype(_NP_BOX_DTYPE).item().time()
+        pass
 
     __return_deltas = {"timedelta", "timedelta64", "timedelta64[ns]", "<m8", _NP_DTYPE}
 
     def astype(self, dtype, copy=True):
-        deltas = self._ndarray - _NPEPOCH
-        stype = str(dtype)
-        if stype in self.__return_deltas:
-            return deltas
-        elif stype.startswith("timedelta64[") or stype.startswith("<m8["):
-            return deltas.astype(dtype, copy=False)
-        else:
-            return super().astype(dtype, copy=copy)
+        pass
 
     def __arrow_array__(self, type=None):
         """Convert to an Arrow array from dbtime data.
@@ -214,7 +149,7 @@ class DateDtype(core.BaseDatetimeDtype):
     type = datetime.date
 
     def construct_array_type(self):
-        return DateArray
+        pass
 
     @staticmethod
     def __from_arrow__(
@@ -245,63 +180,13 @@ class DateArray(core.BaseDatetimeArray):
         match_fn=re.compile(r"\s*(?P<year>\d+)-(?P<month>\d+)-(?P<day>\d+)\s*$").match,
     ) -> Optional[numpy.datetime64]:
         # Convert pyarrow values to datetime.date.
-        if isinstance(scalar, (pyarrow.Date32Scalar, pyarrow.Date64Scalar)):
-            scalar = scalar.as_py()
-
-        if pandas.isna(scalar):
-            return numpy.datetime64("NaT")
-        elif isinstance(scalar, numpy.datetime64):
-            dateObj = pandas.Timestamp(scalar)
-        elif isinstance(scalar, datetime.date):
-            dateObj = pandas.Timestamp(
-                year=scalar.year, month=scalar.month, day=scalar.day
-            )
-        elif isinstance(scalar, str):
-            match = match_fn(scalar)
-            if not match:
-                raise ValueError(f"Bad date string: {repr(scalar)}")
-            year = int(match.group("year"))
-            month = int(match.group("month"))
-            day = int(match.group("day"))
-
-            dateObj = pandas.Timestamp(
-                year=year,
-                month=month,
-                day=day,
-            )
-        else:
-            raise TypeError("Invalid value type", scalar)
-
-        # TODO(#64): Support larger ranges with other units.
-        if pandas.Timestamp.min < dateObj < pandas.Timestamp.max:
-            return dateObj.to_datetime64()
-        else:  # pragma: NO COVER
-            # TODO(#166): Include these lines in coverage when pandas 2.0 is released.
-            raise OutOfBoundsDatetime("Out of bounds", scalar)  # pragma: NO COVER
+        pass
 
     def _box_func(self, x):
-        if pandas.isna(x):
-            return pandas.NaT
-        try:
-            return x.astype(_NP_BOX_DTYPE).item().date()
-        except AttributeError:
-            x = numpy.datetime64(
-                x, "ns"
-            )  # Integers are stored with nanosecond precision.
-            return x.astype(_NP_BOX_DTYPE).item().date()
+        pass
 
     def astype(self, dtype, copy=True):
-        stype = str(dtype)
-        if stype.startswith("datetime"):
-            if stype == "datetime" or stype == "datetime64":
-                dtype = self._ndarray.dtype
-            return self._ndarray.astype(dtype, copy=copy)
-        elif stype.startswith("<M8"):
-            if stype == "<M8":
-                dtype = self._ndarray.dtype
-            return self._ndarray.astype(dtype, copy=copy)
-
-        return super().astype(dtype, copy=copy)
+        pass
 
     def __arrow_array__(self, type=None):
         """Convert to an Arrow array from dbdate data.

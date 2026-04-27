@@ -34,7 +34,7 @@ class JSONDtype(pd.api.extensions.ExtensionDtype):
     @property
     def na_value(self) -> pd.NA:
         """Default NA value to use for this type."""
-        return pd.NA
+        pass
 
     @property
     def type(self) -> type[str]:
@@ -44,25 +44,25 @@ class JSONDtype(pd.api.extensions.ExtensionDtype):
         `bool` and `None`. However, this method returns a `str` type to indicate its
         storage type, because the union of multiple types are not supported well in pandas.
         """
-        return str
+        pass
 
     @property
     def pyarrow_dtype(self):
         """Return the pyarrow data type used for storing data in the pyarrow array."""
-        return pa.string()
+        pass
 
     @property
     def _is_numeric(self) -> bool:
-        return False
+        pass
 
     @property
     def _is_boolean(self) -> bool:
-        return False
+        pass
 
     @classmethod
     def construct_array_type(cls):
         """Return the array type associated with this dtype."""
-        return JSONArray
+        pass
 
     def __from_arrow__(self, array: pa.Array | pa.ChunkedArray) -> JSONArray:
         """Convert the pyarrow array to the extension array."""
@@ -105,89 +105,45 @@ class JSONArray(arrays.ArrowExtensionArray):
         cls, value, pa_type: pa.DataType | None = None
     ) -> pa.Array | pa.ChunkedArray | pa.Scalar:
         """Box value into a pyarrow Array, ChunkedArray or Scalar."""
-        assert pa_type is None or pa_type == cls._dtype.pyarrow_dtype
-
-        if isinstance(value, pa.Scalar) or not (
-            common.is_list_like(value) and not common.is_dict_like(value)
-        ):
-            return cls._box_pa_scalar(value)
-        return cls._box_pa_array(value)
+        pass
 
     @classmethod
     def _box_pa_scalar(cls, value) -> pa.Scalar:
         """Box value into a pyarrow Scalar."""
-        if pd.isna(value):
-            pa_scalar = pa.scalar(None, type=cls._dtype.pyarrow_dtype)
-        else:
-            value = JSONArray._serialize_json(value)
-            pa_scalar = pa.scalar(
-                value, type=cls._dtype.pyarrow_dtype, from_pandas=True
-            )
-
-        return pa_scalar
+        pass
 
     @classmethod
     def _box_pa_array(cls, value, copy: bool = False) -> pa.Array | pa.ChunkedArray:
         """Box value into a pyarrow Array or ChunkedArray."""
-        if isinstance(value, cls):
-            pa_array = value.pa_data
-        else:
-            value = [JSONArray._serialize_json(x) for x in value]
-            pa_array = pa.array(value, type=cls._dtype.pyarrow_dtype, from_pandas=True)
-        return pa_array
+        pass
 
     @classmethod
     def _from_sequence(cls, scalars, *, dtype=None, copy=False):
         """Construct a new ExtensionArray from a sequence of scalars."""
-        pa_array = cls._box_pa(scalars)
-        arr = cls(pa_array)
-        return arr
+        pass
 
     @staticmethod
     def _serialize_json(value):
         """A static method that converts a JSON value into a string representation."""
-        if not common.is_list_like(value) and pd.isna(value):
-            return value
-        else:
-            # `sort_keys=True` sorts dictionary keys before serialization, making
-            # JSON comparisons deterministic.
-            # `separators=(',', ':')` eliminate whitespace to get the most compact
-            # JSON representation.
-            return json.dumps(value, sort_keys=True, separators=(",", ":"))
+        pass
 
     @staticmethod
     def _deserialize_json(value):
         """A static method that converts a JSON string back into its original value."""
-        if not pd.isna(value):
-            return json.loads(value)
-        else:
-            return value
+        pass
 
     @property
     def dtype(self) -> JSONDtype:
         """An instance of JSONDtype"""
-        return self._dtype
+        pass
 
     @property
     def pa_data(self):
         """An instance of stored pa data"""
-        # Ensures compatibility with pandas version 1.5.3
-        if hasattr(self, "_data"):
-            return self._data
-        elif hasattr(self, "_pa_array"):
-            return self._pa_array
-        else:
-            raise NotImplementedError(f"Unsupported pandas version: {pd.__version__}")
+        pass
 
     def _cmp_method(self, other, op):
-        if op.__name__ == "eq":
-            result = pyarrow.compute.equal(self.pa_data, self._box_pa(other))
-        elif op.__name__ == "ne":
-            result = pyarrow.compute.not_equal(self.pa_data, self._box_pa(other))
-        else:
-            # Comparison is not a meaningful one. We don't want to support sorting by JSON columns.
-            raise TypeError(f"{op.__name__} not supported for JSONArray")
-        return arrays.ArrowExtensionArray(result)
+        pass
 
     def __getitem__(self, item):
         """Select a subset of self."""
@@ -238,9 +194,7 @@ class JSONArray(arrays.ArrowExtensionArray):
         self, name: str, *, skipna: bool = True, keepdims: bool = False, **kwargs
     ):
         """Return a scalar result of performing the reduction operation."""
-        if name in ["min", "max"]:
-            raise TypeError("JSONArray does not support min/max reducntion.")
-        super()._reduce(name, skipna=skipna, keepdims=keepdims, **kwargs)
+        pass
 
     def __array__(self, dtype=None, copy: bool | None = None) -> np.ndarray:
         """Correctly construct numpy arrays when passed to `np.asarray()`."""
@@ -273,7 +227,7 @@ class JSONArrowType(pa.ExtensionType):
         return hash(str(self))
 
     def to_pandas_dtype(self):
-        return JSONDtype()
+        pass
 
 
 # Register the type to be included in RecordBatches, sent over IPC and received in

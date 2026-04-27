@@ -71,4 +71,4 @@ def import_default(module_name, force=False, default=None):
 @import_default("pandas.core.arraylike")
 class OpsMixin:
     def _cmp_method(self, other, op):  # pragma: NO COVER
-        return NotImplemented
+        pass
